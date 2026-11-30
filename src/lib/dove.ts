@@ -42,6 +42,7 @@ interface DoveEnvelope<T> {
   attemptsRemaining?: number;
   lockedUntil?: string;
   registration?: unknown;
+  field?: unknown;
 }
 
 async function doveFetch<T>(path: string, init?: RequestInit): Promise<T> {
@@ -75,10 +76,12 @@ async function doveFetch<T>(path: string, init?: RequestInit): Promise<T> {
     const attemptsRemaining = body.attemptsRemaining ?? nested.attemptsRemaining;
     const lockedUntil = body.lockedUntil ?? nested.lockedUntil;
     const registration = body.registration ?? nested.registration;
+    const field = body.field ?? nested.field;
     throw new DoveError(message, res.status, body.code, {
       ...(registration && typeof registration === "object" ? { registration } : {}),
       ...(typeof attemptsRemaining === "number" ? { attemptsRemaining } : {}),
       ...(typeof lockedUntil === "string" ? { lockedUntil } : {}),
+      ...(field === "email" || field === "phone" ? { field } : {}),
     });
   }
   // Most responses wrap the payload in `data`; the guide shows some unwrapped. Accept both.
@@ -121,11 +124,15 @@ export function getMe(accessToken: string): Promise<MemberSession> {
   return doveFetch<MemberSession>("/profile/me", { headers: bearer(accessToken) });
 }
 
-export async function setMemberPin(
+/**
+ * Changing the PIN revokes every session, including the one used for this call. Dove returns a
+ * replacement `accessToken` that the caller must store, or the member is signed out here too.
+ */
+export function setMemberPin(
   accessToken: string,
   payload: { currentPin?: string; newPin: string },
-): Promise<void> {
-  await doveFetch("/profile/me/pin", {
+): Promise<{ accessToken?: string }> {
+  return doveFetch<{ accessToken?: string }>("/profile/me/pin", {
     method: "PUT",
     headers: bearer(accessToken),
     body: JSON.stringify(payload),

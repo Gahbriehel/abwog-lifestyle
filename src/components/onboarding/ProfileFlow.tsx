@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { saveProfile } from "@/app/profile/[token]/actions";
+import { contactTakenMessage, inferConflictField } from "@/lib/contact-conflict";
 import type { LinkProblemCode, PersonProfile, ProfileBootstrap } from "@/lib/types";
 import type { ProfileFormInput } from "@/lib/validation";
 import { LinkProblem } from "./LinkProblem";
@@ -49,6 +50,16 @@ export function ProfileFlow({
     if (result.kind === "field") {
       // The problem is in the details, so take them back to fix it (their PIN isn't kept).
       goTo({ name: "form", draft, error: { field: result.field, message: result.message } });
+      return null;
+    }
+    if (result.kind === "contact-taken") {
+      // Without this, the error landed on the email field even when the phone was the problem.
+      const field = result.field ?? inferConflictField(draft, data.person);
+      goTo({
+        name: "form",
+        draft,
+        error: { field: field ?? "email", message: contactTakenMessage(field, draft) },
+      });
       return null;
     }
     if (result.kind === "pin") return result.message;

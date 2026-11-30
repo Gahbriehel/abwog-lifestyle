@@ -1,5 +1,6 @@
 "use server";
 
+import type { ContactField } from "@/lib/contact-conflict";
 import { updateProfile } from "@/lib/dove";
 import { DoveError, toLinkProblem } from "@/lib/dove-errors";
 import { PIN_WEAK_MESSAGE, validateNewPin } from "@/lib/pin";
@@ -18,6 +19,8 @@ export type SaveResult =
   | { ok: false; kind: "link"; code: LinkProblemCode }
   | { ok: false; kind: "field"; field: FieldName; message: string }
   | { ok: false; kind: "pin"; message: string }
+  /** The email or phone belongs to someone else. `field` is null when Dove doesn't say which. */
+  | { ok: false; kind: "contact-taken"; field: ContactField | null }
   | { ok: false; kind: "error" };
 
 const FIELD_CODES: Partial<Record<ProfileErrorCode, { field: FieldName; message: string }>> = {
@@ -26,11 +29,6 @@ const FIELD_CODES: Partial<Record<ProfileErrorCode, { field: FieldName; message:
     message: "Please select at least one department.",
   },
   NAMES_REQUIRED: { field: "firstName", message: "Please enter your first name." },
-  // Deliberately vague: Dove doesn't say which one matched, or who owns it.
-  CONTACT_ALREADY_REGISTERED: {
-    field: "email",
-    message: "This email or phone number is already registered. Please use a different one.",
-  },
   CONTACT_REQUIRED: { field: "email", message: "Please enter an email address or a phone number." },
 };
 
@@ -69,6 +67,10 @@ export async function saveProfile(
   } catch (error) {
     const problem = toLinkProblem(error);
     if (problem) return { ok: false, kind: "link", code: problem };
+    // The flow picks the field and the wording: it knows what the person already had.
+    if (error instanceof DoveError && error.code === "CONTACT_ALREADY_REGISTERED") {
+      return { ok: false, kind: "contact-taken", field: error.extra.field ?? null };
+    }
     if (error instanceof DoveError && error.code === "PIN_TOO_WEAK") {
       return { ok: false, kind: "pin", message: PIN_WEAK_MESSAGE };
     }

@@ -107,6 +107,27 @@ test.describe("profile form", () => {
     await expect(page.getByRole("heading", { name: "You're all set, John!" })).toBeVisible();
   });
 
+  test("a phone that belongs to someone else is flagged on the phone field, not the email", async ({ page }) => {
+    await page.goto("/profile/new-visitor");
+    await page.getByLabel("First name").fill("Ada");
+    await page.getByLabel("Last name").fill("Obi");
+    await page.getByText("Female", { exact: true }).click();
+    await page.getByText("Visitor", { exact: true }).click();
+    await page.getByLabel("Phone number").fill("803 456 7890"); // Sarah's
+    await page.getByRole("button", { name: "Continue" }).click();
+    await page.getByRole("button", { name: "Skip for now" }).click();
+
+    await expect(
+      page.getByText("This phone number is already on another member's profile. Please use a different number, or leave it blank."),
+    ).toBeVisible();
+    await expect(page.getByLabel("Phone number")).toBeFocused();
+
+    await page.getByLabel("Phone number").fill("");
+    await page.getByRole("button", { name: "Continue" }).click();
+    await page.getByRole("button", { name: "Skip for now" }).click();
+    await expect(page.getByRole("heading", { name: "You're all set, Ada!" })).toBeVisible();
+  });
+
   test("a server error keeps what was typed", async ({ page }) => {
     await page.goto("/profile/member-sarah");
     await page.getByLabel("First name").fill("Fail");
@@ -203,6 +224,69 @@ test.describe("login", () => {
     // The session is gone: a reload stays signed out.
     await page.reload();
     await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Sign in" })).toBeVisible();
+  });
+
+  async function changePin(page: import("@playwright/test").Page, newPin: string) {
+    await page.goto("/account");
+    await page.getByRole("button", { name: "Change your PIN" }).click();
+    await page.getByLabel("Current PIN").fill("4729");
+    await page.getByLabel("New PIN", { exact: true }).fill(newPin);
+    await page.getByLabel("Confirm new PIN").fill(newPin);
+    await page.getByRole("button", { name: "Save PIN" }).click();
+  }
+
+  test("changing the PIN keeps this device signed in", async ({ page }) => {
+    // Dove revokes the token used for the change and returns a new one, which the app must store.
+    await signIn(page, "sarah.adeyemi@example.com", "4729");
+    await expect(page.getByRole("heading", { level: 1, name: "Hello Amazing Sarah," })).toBeVisible();
+    await changePin(page, "5816");
+    await expect(page.getByText("Your PIN is saved.")).toBeVisible();
+    await page.reload();
+    await expect(page).toHaveURL(/\/account$/);
+    await expect(page.getByRole("region", { name: "Your details" })).toBeVisible();
+  });
+
+  test("a PIN change or sign-out on one device signs out the others", async ({ browser }, testInfo) => {
+    // The stub revokes every session only for Tolu, so this runs once to keep the two projects apart.
+    test.skip(testInfo.project.name !== "light", "Shares Tolu's sessions; runs in one project only.");
+    // Two separate contexts are two devices: each has its own session cookie.
+    const { viewport, userAgent, isMobile, hasTouch, deviceScaleFactor, baseURL } = testInfo.project.use;
+    const device = { viewport, userAgent, isMobile, hasTouch, deviceScaleFactor, baseURL };
+    const deviceA = await browser.newPage(device);
+    const deviceB = await browser.newPage(device);
+    try {
+      const tolu = "tolu.bello@example.com";
+      await signIn(deviceA, tolu, "4729");
+      await expect(deviceA.getByRole("heading", { level: 1, name: /Tolu/ })).toBeVisible();
+      await signIn(deviceB, tolu, "4729");
+      await expect(deviceB.getByRole("heading", { level: 1, name: /Tolu/ })).toBeVisible();
+      await deviceB.goto("/account");
+
+      // A changes the PIN and stays signed in; B's next action finds its session gone.
+      await changePin(deviceA, "5816");
+      await expect(deviceA.getByText("Your PIN is saved.")).toBeVisible();
+      await deviceB.getByRole("button", { name: "Change your PIN" }).click();
+      await deviceB.getByLabel("Current PIN").fill("4729");
+      await deviceB.getByLabel("New PIN", { exact: true }).fill("6390");
+      await deviceB.getByLabel("Confirm new PIN").fill("6390");
+      await deviceB.getByRole("button", { name: "Save PIN" }).click();
+      await expect(deviceB).toHaveURL(/\/login$/);
+      // The dead cookie was cleared, so B now looks signed out everywhere.
+      await deviceB.goto("/");
+      await expect(deviceB.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Sign in" })).toBeVisible();
+
+      // B signs in again; A signs out; B is sent to sign-in on its next page.
+      await signIn(deviceB, tolu, "4729");
+      await expect(deviceB.getByRole("heading", { level: 1, name: /Tolu/ })).toBeVisible();
+      await deviceA.goto("/account");
+      await deviceA.getByRole("button", { name: "Sign out" }).click();
+      await expect(deviceA.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Sign in" })).toBeVisible();
+      await deviceB.goto("/account");
+      await expect(deviceB).toHaveURL(/\/login$/);
+    } finally {
+      await deviceA.context().close();
+      await deviceB.context().close();
+    }
   });
 
   test("signs in with a local phone number", async ({ page }) => {

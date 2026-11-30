@@ -24,14 +24,17 @@ export async function changePin(input: ChangePinValues, hasPin: boolean): Promis
   }
 
   try {
-    await setMemberPin(accessToken, {
+    const { accessToken: renewed } = await setMemberPin(accessToken, {
       ...(hasPin ? { currentPin: parsed.data.currentPin } : {}),
       newPin: parsed.data.pin,
     });
+    // Dove has revoked the token we just used; keep this device signed in with the new one.
+    if (renewed) await setSession(renewed);
     return { ok: true };
   } catch (error) {
     if (error instanceof DoveError) {
       if (error.status === 401 && error.code !== "INVALID_PIN") {
+        await clearSession();
         return { ok: false, signedOut: true, message: "Your session has ended. Please sign in again." };
       }
       if (error.code === "INVALID_PIN") {

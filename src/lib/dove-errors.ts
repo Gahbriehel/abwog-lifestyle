@@ -7,6 +7,8 @@ export interface DoveErrorExtra {
   lockedUntil?: string;
   /** On a 409 from event registration: the registration the person already has. */
   registration?: unknown;
+  /** On a 409 CONTACT_ALREADY_REGISTERED: which of the submitted fields is taken (see docs/dove-contact-conflict-field.md). */
+  field?: "email" | "phone";
 }
 
 export class DoveError extends Error {

@@ -11,6 +11,7 @@
 //   /profile/expired-link   expired
 //   anything else           invalid / already used
 // Save with first name "Fail" to simulate a server error.
+// Save with someone else's email or phone (e.g. Sarah's 803 456 7890) → 409 CONTACT_ALREADY_REGISTERED with `field`.
 //
 // Member PIN login (POST /profile/login). Valid PIN for existing members: 4729.
 //   sarah.adeyemi@example.com / 08034567890   Sarah, has a PIN
@@ -19,13 +20,17 @@
 //   slow@example.com                          429 rate limit
 //   anything else                             INVALID_CREDENTIALS
 // A wrong PIN always answers "4 attempts remaining" (the stub keeps no lockout state).
+//   tolu.bello@example.com                    Tolu, has a PIN; for multi-device session tests only
 // Sessions are in memory: GET /profile/me, PUT /profile/me/pin, POST /profile/logout.
+// A PIN change revokes the token it was sent with and returns a new `accessToken`.
+// Dove (from 1 Dec 2026) also revokes the member's other sessions on a PIN change or sign-out. The stub does
+// that for Tolu only: e2e tests run in parallel and share Sarah, so revoking all of hers would make them flaky.
 //
 // Family links (member session required; see docs/dove-family-links.md):
 //   GET    /profile/me/relatives                       Sarah starts with a spouse (on the app) and a child (not set up)
 //   POST   /profile/me/relatives                       email or phone required (400 CONTACT_REQUIRED); taken contact
 //                                                      details (sarah.adeyemi@example.com, 0803 456 7890, john.okafor@example.com,
-//                                                      newcomer@example.com) → 409 CONTACT_ALREADY_REGISTERED; first name "Fail" → 500
+//                                                      newcomer@example.com) → 409 CONTACT_ALREADY_REGISTERED with `field`; first name "Fail" → 500
 //   DELETE /profile/me/relatives/:relationshipId       removes the link only
 //   POST   /profile/me/relatives/:personId/claim-link  wa.me link; 409 ALREADY_CLAIMED, 409 NO_PHONE, 403 NOT_CREATOR
 //   POST   /profile/me/relatives/:personId/invite-email  emails a fresh link; 409 ALREADY_CLAIMED, 409 NO_EMAIL, 403 NOT_CREATOR
@@ -103,6 +108,20 @@ const people: Record<string, Person> = {
     namesConfirmed: false,
     hasPin: false,
   },
+  "member-tolu": {
+    id: "p-tolu",
+    firstName: "Tolu",
+    lastName: "Bello",
+    email: "tolu.bello@example.com",
+    phone: null,
+    gender: "FEMALE",
+    dateOfBirth: null,
+    address: null,
+    membershipStatus: "MEMBER",
+    departments: [],
+    namesConfirmed: true,
+    hasPin: true,
+  },
   "leader-no-dept": {
     id: "p-leader",
     firstName: "John",
@@ -178,17 +197,14 @@ function relativeView(r: StubRelative) {
 const lastTen = (value: unknown) => String(value ?? "").replace(/\D/g, "").slice(-10);
 
 /** Contact details that already belong to someone (the stub people and anyone added in this run). */
-function contactTaken(email?: string, phone?: string): boolean {
-  const emails = [...Object.values(people).map((p) => p.email), ...relatives.map((r) => r.email)]
-    .filter(Boolean)
-    .map((e) => String(e).toLowerCase());
-  const phones = [...Object.values(people).map((p) => p.phone), ...relatives.map((r) => r.phone)]
-    .filter(Boolean)
-    .map(lastTen);
-  return (
-    (Boolean(email) && emails.includes(email!.trim().toLowerCase())) ||
-    (Boolean(phone) && lastTen(phone).length === 10 && phones.includes(lastTen(phone)))
-  );
+/** Which submitted field already belongs to someone else (Dove sends it as `field`; see docs/dove-contact-conflict-field.md). */
+function takenContactField(email?: string, phone?: string, exceptPersonId?: string): "email" | "phone" | null {
+  const others = [...Object.values(people).filter((p) => p.id !== exceptPersonId), ...relatives];
+  const emails = others.map((p) => p.email).filter(Boolean).map((e) => String(e).toLowerCase());
+  const phones = others.map((p) => p.phone).filter(Boolean).map(lastTen);
+  if (email && emails.includes(email.trim().toLowerCase())) return "email";
+  if (phone && lastTen(phone).length === 10 && phones.includes(lastTen(phone))) return "phone";
+  return null;
 }
 
 const DAY = 86_400_000;
@@ -456,6 +472,15 @@ function startSession(key: string, hasPin: boolean): string {
   return token;
 }
 
+/** Ends sessions as Dove does on a PIN change or sign-out. Every device for Tolu; only this token otherwise. */
+function revokeSessions(key: string, token: string): void {
+  if (key !== "member-tolu") {
+    sessions.delete(token);
+    return;
+  }
+  for (const [t, session] of sessions) if (session.key === key) sessions.delete(t);
+}
+
 function sessionFrom(req: Request): { token: string; key: string; hasPin: boolean } | Response {
   const token = req.headers.get("authorization")?.replace(/^Bearer\s+/i, "") ?? "";
   const session = sessions.get(token);
@@ -465,8 +490,8 @@ function sessionFrom(req: Request): { token: string; key: string; hasPin: boolea
 const ok = (data: unknown, message = "OK") =>
   Response.json({ success: true, message, data, timestamp: new Date().toISOString() });
 
-function fail(statusCode: number, message: string, code?: string): Response {
-  return Response.json({ success: false, statusCode, message, ...(code ? { code } : {}) }, { status: statusCode });
+function fail(statusCode: number, message: string, code?: string, extra: Record<string, unknown> = {}): Response {
+  return Response.json({ success: false, statusCode, message, ...(code ? { code } : {}), ...extra }, { status: statusCode });
 }
 function resolve(token: string): Person | Response {
   if (token === "expired-link") {
@@ -563,8 +588,9 @@ Bun.serve({
         if (!body.email && !body.phone) {
           return fail(400, "Please provide an email address or a phone number.", "CONTACT_REQUIRED");
         }
-        if (contactTaken(body.email, body.phone)) {
-          return fail(409, "This email or phone number is already registered.", "CONTACT_ALREADY_REGISTERED");
+        const takenField = takenContactField(body.email, body.phone);
+        if (takenField) {
+          return fail(409, "This email or phone number is already registered.", "CONTACT_ALREADY_REGISTERED", { field: takenField });
         }
         const added: StubRelative = {
           relationshipId: `rel-${crypto.randomUUID().slice(0, 8)}`,
@@ -641,14 +667,16 @@ Bun.serve({
           { status: 401 },
         );
       }
-      sessions.set(session.token, { key: session.key, hasPin: true });
-      return ok({ message: "PIN updated" }, "PIN updated");
+      // Like Dove: the token used here stops working, and a replacement comes back.
+      revokeSessions(session.key, session.token);
+      const accessToken = startSession(session.key, true);
+      return ok({ message: "PIN updated successfully", accessToken }, "PIN updated successfully");
     }
 
     if (req.method === "POST" && url.pathname === "/api/v1/profile/logout") {
       const session = sessionFrom(req);
       if (session instanceof Response) return session;
-      sessions.delete(session.token);
+      revokeSessions(session.key, session.token);
       return ok({ message: "Signed out" }, "Signed out");
     }
 
@@ -848,6 +876,10 @@ Bun.serve({
       if (body.membershipStatus === "WORKER" && !body.departmentIds?.length) {
         return fail(400, "Please select at least one department", "DEPARTMENT_REQUIRED");
       }
+      const takenField = takenContactField(body.email as string, body.phone as string, person.id as string);
+      if (takenField) {
+        return fail(409, "This email or phone number is already registered.", "CONTACT_ALREADY_REGISTERED", { field: takenField });
+      }
       const hasPin = Boolean(body.pin || person.hasPin);
       const fields = { ...body };
       delete fields.pin;
@@ -859,7 +891,8 @@ Bun.serve({
         departments: departments.filter((d) => body.departmentIds?.includes(d.id)),
       };
       // Like Dove: a save that leaves the person with a PIN also signs them in.
-      const accessToken = hasPin ? startSession(decodeURIComponent(match![1]), true) : undefined;
+      const key = decodeURIComponent(match![1]);
+      const accessToken = hasPin ? startSession(key, true) : undefined;
       return ok(
         { message: "Profile updated successfully", person: saved, ...(accessToken ? { accessToken } : {}) },
         "Profile updated successfully",

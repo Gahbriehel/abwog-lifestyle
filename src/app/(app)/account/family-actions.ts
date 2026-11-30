@@ -1,9 +1,10 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { contactTakenMessage } from "@/lib/contact-conflict";
 import { addRelative, createRelativeClaimLink, removeRelative, sendRelativeInviteEmail } from "@/lib/dove";
 import { DoveError } from "@/lib/dove-errors";
-import { getSessionToken } from "@/lib/session";
+import { clearSession, getSessionToken } from "@/lib/session";
 import {
   addRelativeSchema,
   toAddRelativePayload,
@@ -14,13 +15,15 @@ type FieldName = keyof AddRelativeInput;
 
 const SIGNED_OUT = "Your session has ended. Please sign in again.";
 
+/** Dove refused the token (expired, or revoked by sign-out or a PIN change elsewhere): drop the cookie. */
+async function endedSession() {
+  await clearSession();
+  return { ok: false as const, signedOut: true as const, message: SIGNED_OUT };
+}
+
 export type AddRelativeResult =
   | { ok: true; inviteEmailSent: boolean; maskedEmail: string | null }
   | { ok: false; field?: FieldName; message: string; signedOut?: boolean };
-
-/** Deliberately vague: Dove never says which of the two matched, or who owns it. */
-const CONTACT_TAKEN_MESSAGE =
-  "This email or phone number is already registered. Please use a different one.";
 
 export async function addFamilyMember(input: AddRelativeInput): Promise<AddRelativeResult> {
   const parsed = addRelativeSchema.safeParse(input);
@@ -38,9 +41,11 @@ export async function addFamilyMember(input: AddRelativeInput): Promise<AddRelat
     return { ok: true, inviteEmailSent: added.inviteEmailSent === true, maskedEmail: added.maskedEmail ?? null };
   } catch (error) {
     if (error instanceof DoveError) {
-      if (error.status === 401) return { ok: false, signedOut: true, message: SIGNED_OUT };
+      if (error.status === 401) return endedSession();
       if (error.code === "CONTACT_ALREADY_REGISTERED") {
-        return { ok: false, field: "email", message: CONTACT_TAKEN_MESSAGE };
+        // Dove may say which field is taken (never who owns it); otherwise the message stays generic.
+        const field = error.extra.field ?? null;
+        return { ok: false, field: field ?? "email", message: contactTakenMessage(field, parsed.data) };
       }
       if (error.code === "CONTACT_REQUIRED") {
         return { ok: false, field: "email", message: "Please enter an email address or a phone number." };
@@ -67,9 +72,7 @@ export async function unlinkFamilyMember(relationshipId: string): Promise<Remove
     revalidatePath("/account");
     return { ok: true };
   } catch (error) {
-    if (error instanceof DoveError && error.status === 401) {
-      return { ok: false, signedOut: true, message: SIGNED_OUT };
-    }
+    if (error instanceof DoveError && error.status === 401) return endedSession();
     console.error("unlinkFamilyMember failed", error instanceof DoveError ? error.status : error);
     return { ok: false, message: "We couldn't remove that link. Please try again." };
   }
@@ -93,7 +96,7 @@ export async function getFamilyClaimLink(personId: string): Promise<ClaimLinkRes
     return { ok: true, whatsappUrl };
   } catch (error) {
     if (error instanceof DoveError) {
-      if (error.status === 401) return { ok: false, signedOut: true, message: SIGNED_OUT };
+      if (error.status === 401) return endedSession();
       if (error.status === 429) {
         return { ok: false, message: "You've sent a few links already today. Please try again tomorrow." };
       }
@@ -128,7 +131,7 @@ export async function resendFamilyInviteEmail(personId: string): Promise<InviteE
     return { ok: true, maskedEmail };
   } catch (error) {
     if (error instanceof DoveError) {
-      if (error.status === 401) return { ok: false, signedOut: true, message: SIGNED_OUT };
+      if (error.status === 401) return endedSession();
       if (error.status === 429) {
         return { ok: false, message: "You've reached today's limit for this person. Try again tomorrow." };
       }
