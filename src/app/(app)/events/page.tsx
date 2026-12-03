@@ -19,7 +19,7 @@ export default async function EventsPage() {
     <>
       <h1 className="type-title">Events</h1>
       <p className="mt-1 text-fg-muted">What&apos;s coming up at church.</p>
-      <div className="mt-6 grid gap-3 md:grid-cols-2 lg:mt-8 lg:gap-4 2xl:grid-cols-3">
+      <div className="mt-6 grid content-start gap-3 md:grid-cols-2 lg:mt-8 lg:gap-4 2xl:grid-cols-3">
         {events === null ? (
           <ErrorCard title="We couldn't load events right now." hint="Please check your connection and try again." />
         ) : events.length === 0 ? (

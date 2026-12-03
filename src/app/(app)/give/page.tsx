@@ -92,7 +92,7 @@ export default async function GivePage({ searchParams }: { searchParams: Promise
             <h2 id={`grp-${currency}`} className="type-eyebrow text-fg-muted">
               {CURRENCY_TITLE[currency] ?? `${currency} accounts`}
             </h2>
-            <div className="mt-3 grid gap-4 md:grid-cols-2 lg:gap-6">
+            <div className="mt-3 grid content-start gap-4 md:grid-cols-2 lg:gap-6">
               {list.map((account) => (
                 <GivingAccountCard key={account.id} account={account} />
               ))}
