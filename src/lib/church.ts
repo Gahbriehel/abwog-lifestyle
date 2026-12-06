@@ -11,6 +11,28 @@ export const church = {
   websiteUrl: "https://abwog.org",
 } as const;
 
+export const SOCIAL_PLATFORMS = ["instagram", "youtube", "facebook", "tiktok", "whatsapp", "x"] as const;
+export type SocialPlatform = (typeof SOCIAL_PLATFORMS)[number];
+
+export type SocialLink = {
+  platform: SocialPlatform;
+  url: string;
+  /** What to show under the platform name, e.g. "@abwog". Optional. */
+  handle?: string;
+};
+
+/**
+ * The church's social media pages, shown on the home page. Add one entry per platform;
+ * the card hides itself while this list is empty. Only https links are shown.
+ */
+export const socials: readonly SocialLink[] = [
+  { platform: "instagram", url: "https://instagram.com/abwoghq", handle: "@abwoghq" },
+  // { platform: "youtube", url: "https://youtube.com/@...", handle: "@..." },
+  { platform: "facebook", url: "https://www.facebook.com/share/1Cs8MGjxns/" },
+  { platform: "tiktok", url: "https://tiktok.com/@abwoghq" },
+  // { platform: "whatsapp", url: "https://whatsapp.com/channel/..." },
+];
+
 /** Switches for optional parts of the UI. */
 export const features = {
   /** Show "143 listens" on confessions. Dove always counts them; this only decides whether members see the number. */

@@ -4,6 +4,7 @@ import { EventCard } from "@/components/events/EventCard";
 import { NightPrayerCard } from "@/components/home/NightPrayerCard";
 import { PrayerRequestCard } from "@/components/home/PrayerRequestCard";
 import { ScriptureCard } from "@/components/home/ScriptureCard";
+import { FindUsOnline } from "@/components/home/FindUsOnline";
 import { InstallCard } from "@/components/onboarding/InstallCard";
 import { appUrl } from "@/lib/app-url";
 import { church } from "@/lib/church";
@@ -87,12 +88,7 @@ export default async function HomePage() {
 
       <InstallCard appUrl={appUrl()} />
 
-      <a
-        href={church.websiteUrl}
-        className="self-center text-sm font-semibold text-primary underline-offset-4 hover:underline lg:self-start"
-      >
-        Visit church website
-      </a>
+      <FindUsOnline />
     </div>
   );
 }
