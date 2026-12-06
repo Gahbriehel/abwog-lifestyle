@@ -1,4 +1,5 @@
 import "server-only";
+import { SOCIAL_PLATFORMS, type SocialLink, type SocialPlatform } from "./church";
 import { DoveError } from "./dove-errors";
 import type {
   ConfessionDetail,
@@ -245,6 +246,14 @@ export async function recordConfessionListen(id: string): Promise<void> {
 /** The scripture for this week and for this year. See docs/dove-scripture.md. */
 export function getCurrentScriptures(): Promise<CurrentScriptures> {
   return doveFetch<CurrentScriptures>("/scriptures/current");
+}
+
+/** The church's social links, managed in the admin. Unknown platforms are dropped so a new one can't break the page. */
+export async function getSocialLinks(): Promise<SocialLink[]> {
+  const items = await doveFetch<{ platform: string; url: string; handle: string | null }[]>("/social-links");
+  return items
+    .filter((item): item is typeof item & { platform: SocialPlatform } => (SOCIAL_PLATFORMS as readonly string[]).includes(item.platform))
+    .map((item) => ({ platform: item.platform, url: item.url, ...(item.handle ? { handle: item.handle } : {}) }));
 }
 
 // ── Push notifications and Night Prayer (public). See docs/dove-notifications.md ─

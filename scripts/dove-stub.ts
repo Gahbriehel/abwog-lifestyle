@@ -49,6 +49,7 @@
 //                               (no audio, so the phone voice reads them), hidden-draft (404)
 //   POST /confessions/:id/listen   204, and the count goes up
 //   GET  /scriptures/current    { week, year }; set STUB_NO_SCRIPTURE=1 to get nulls
+//   GET  /social-links          Instagram and Facebook; set STUB_NO_SOCIALS=1 for an empty list
 //   GET  /night-prayer/next     STUB_NIGHT_PRAYER=upcoming (default) | live | ended | cancelled | inactive
 //   POST /push/subscribe, /push/unsubscribe, /push/test-self, PATCH /push/topics   accepted, nothing is stored or sent
 //   GET  /public/confession-audio/...   a 6-second silent MP3, with Range support
@@ -814,6 +815,17 @@ Bun.serve({
           },
         },
         "Current scriptures retrieved successfully",
+      );
+    }
+
+    if (req.method === "GET" && url.pathname === "/api/v1/social-links") {
+      if (process.env.STUB_NO_SOCIALS) return ok([], "Social links retrieved successfully");
+      return ok(
+        [
+          { id: "social-1", platform: "instagram", url: "https://instagram.com/abwoghq", handle: "@abwoghq" },
+          { id: "social-2", platform: "facebook", url: "https://facebook.com/abwoghq", handle: null },
+        ],
+        "Social links retrieved successfully",
       );
     }
 

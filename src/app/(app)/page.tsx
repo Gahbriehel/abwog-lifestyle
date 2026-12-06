@@ -7,8 +7,8 @@ import { ScriptureCard } from "@/components/home/ScriptureCard";
 import { FindUsOnline } from "@/components/home/FindUsOnline";
 import { InstallCard } from "@/components/onboarding/InstallCard";
 import { appUrl } from "@/lib/app-url";
-import { church } from "@/lib/church";
-import { getCurrentScriptures, getEvents } from "@/lib/dove";
+import { church, socials as fallbackSocials, type SocialLink } from "@/lib/church";
+import { getCurrentScriptures, getEvents, getSocialLinks } from "@/lib/dove";
 import { DoveError } from "@/lib/dove-errors";
 import { greeting, upcoming } from "@/lib/events";
 import { loadSession } from "@/lib/member";
@@ -36,8 +36,22 @@ async function loadScriptures(): Promise<CurrentScriptures> {
   }
 }
 
+/** Admin-managed links from Dove. If Dove has none yet, or can't be reached, the list in church.ts is shown instead. */
+async function loadSocials(): Promise<readonly SocialLink[]> {
+  try {
+    const links = await getSocialLinks();
+    return links.length > 0 ? links : fallbackSocials;
+  } catch (error) {
+    // A 404 means Dove hasn't shipped social links yet, which isn't worth logging.
+    if (!(error instanceof DoveError && error.status === 404)) {
+      console.error("home socials failed", error instanceof Error ? error.message : error);
+    }
+    return fallbackSocials;
+  }
+}
+
 export default async function HomePage() {
-  const [session, events, scriptures] = await Promise.all([loadSession(), loadUpcoming(), loadScriptures()]);
+  const [session, events, scriptures, socials] = await Promise.all([loadSession(), loadUpcoming(), loadScriptures(), loadSocials()]);
   const person = session?.person;
 
   return (
@@ -88,7 +102,7 @@ export default async function HomePage() {
 
       <InstallCard appUrl={appUrl()} />
 
-      <FindUsOnline />
+      <FindUsOnline links={socials} />
     </div>
   );
 }
