@@ -5,8 +5,8 @@ import Link from "next/link";
 /** Home entry point to the prayer request form. Shown to everyone. */
 export function PrayerRequestCard() {
   return (
-    <section aria-label="Prayer request" className="rounded-[var(--radius-card)] border border-border bg-surface p-5 text-center shadow-sm sm:p-6">
-      <h2 className="type-card flex items-center justify-center gap-2">
+    <section aria-label="Prayer request" className="rounded-[var(--radius-card)] border border-border bg-surface p-5 shadow-sm sm:p-6">
+      <h2 className="type-card flex items-center gap-2">
         <HeartHandshake aria-hidden className="size-4 text-primary" />
         Need prayer?
       </h2>
