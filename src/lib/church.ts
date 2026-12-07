@@ -28,8 +28,8 @@ export type SocialLink = {
 export const socials: readonly SocialLink[] = [
   { platform: "instagram", url: "https://instagram.com/abwoghq", handle: "@abwoghq" },
   // { platform: "youtube", url: "https://youtube.com/@...", handle: "@..." },
-  { platform: "facebook", url: "https://www.facebook.com/share/1Cs8MGjxns/" },
-  { platform: "tiktok", url: "https://tiktok.com/@abwoghq" },
+  // { platform: "facebook", url: "https://www.facebook.com/share/1Cs8MGjxns/" },
+  // { platform: "tiktok", url: "https://tiktok.com/@abwoghq" },
   // { platform: "whatsapp", url: "https://whatsapp.com/channel/..." },
 ];
 
