@@ -73,7 +73,7 @@ export function ConfessionReader({
   let chunkIndex = 0;
 
   return (
-    <div className="w-full lg:max-w-2xl">
+    <div className="mx-auto w-full max-w-2xl">
       <Link href="/confessions" className="-ml-2 mb-4 inline-flex min-h-11 items-center gap-1 self-start px-2 text-sm font-semibold text-primary">
         <ChevronLeft aria-hidden className="size-5" />
         All confessions

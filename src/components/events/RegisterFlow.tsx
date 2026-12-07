@@ -48,7 +48,7 @@ export function RegisterFlow({ event, defaults }: Props) {
   if (done) return <Confirmation event={event} {...done} />;
 
   return (
-    <div className="flex w-full max-w-xl flex-col">
+    <div className="mx-auto flex w-full max-w-xl flex-col">
       <Toast message={toast} onDismiss={() => setToast(null)} />
       <Link href={`/events/${event.id}`} className="-ml-2 mb-3 inline-flex min-h-11 items-center gap-1 self-start rounded-[var(--radius-control)] px-2 text-sm font-semibold text-primary hover:underline lg:mb-5">
         <ChevronLeft aria-hidden className="size-4" />

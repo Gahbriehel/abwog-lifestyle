@@ -85,7 +85,7 @@ export function PrayerForm({ defaults }: Props) {
   }
 
   return (
-    <div className="flex w-full max-w-xl flex-col">
+    <div className="mx-auto flex w-full max-w-xl flex-col">
       <Toast message={toast} onDismiss={() => setToast(null)} />
       <h1 className="type-title">Prayer</h1>
       <p className="mt-1 text-balance text-fg-muted">

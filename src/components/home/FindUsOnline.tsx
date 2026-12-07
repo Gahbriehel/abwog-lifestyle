@@ -21,9 +21,9 @@ export function FindUsOnline({ links = defaultSocials }: { links?: readonly Soci
     <section
       id="socials"
       aria-labelledby="find-us-title"
-      className="scroll-mt-4 rounded-[var(--radius-card)] border border-border bg-surface p-5 shadow-sm sm:p-6"
+      className="scroll-mt-4 rounded-[var(--radius-card)] border border-border bg-surface p-5 text-center shadow-sm sm:p-6"
     >
-      <h2 id="find-us-title" className="type-card flex items-center gap-2">
+      <h2 id="find-us-title" className="type-card flex items-center justify-center gap-2">
         <Globe aria-hidden className="size-4 text-primary" />
         Follow us online
       </h2>
@@ -32,7 +32,7 @@ export function FindUsOnline({ links = defaultSocials }: { links?: readonly Soci
       </p>
 
       {safe.length > 0 && (
-        <ul className="mt-4 flex flex-wrap gap-3">
+        <ul className="mt-4 flex flex-wrap justify-center gap-3">
           {safe.map((link) => {
             const { label, color } = PLATFORMS[link.platform];
             return (

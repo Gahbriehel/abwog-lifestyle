@@ -19,7 +19,7 @@ export default async function AccountPage() {
   const relatives = await loadRelatives();
 
   return (
-    <div className="flex w-full max-w-xl flex-col">
+    <div className="mx-auto flex w-full max-w-xl flex-col">
       <h1 className="type-title">Account</h1>
       <p className="mt-1 text-fg-muted">Your details at {church.shortName}.</p>
 

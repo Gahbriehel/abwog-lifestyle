@@ -55,7 +55,7 @@ export default async function HomePage() {
   const person = session?.person;
 
   return (
-    <div className="flex flex-col gap-8 lg:max-w-2xl">
+    <div className="mx-auto flex w-full max-w-2xl flex-col gap-8">
       <header>
         <h1 className="type-title">{greeting(church.greetingName, person?.firstName)}</h1>
         <p className="mt-1 text-fg-muted">
