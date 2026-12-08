@@ -24,10 +24,10 @@ test.describe("claim", () => {
     await page.getByLabel("Email address").fill("sarah.adeyemi@example.com");
     await page.getByRole("button", { name: "Send my link" }).click();
     await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
-    await expect(page.getByText("s•••@example.com")).toBeVisible();
+    await expect(page.getByText("sarah.adeyemi@example.com")).toBeVisible();
     await expect(page.getByRole("button", { name: /Resend in/ })).toBeDisabled();
 
-    await page.getByRole("button", { name: "Use a different email" }).click();
+    await page.getByRole("button", { name: "Change email" }).click();
     await expect(page.getByLabel("Email address")).toHaveValue("sarah.adeyemi@example.com");
   });
 });

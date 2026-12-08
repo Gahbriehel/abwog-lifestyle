@@ -21,7 +21,7 @@ Design a mobile-first Progressive Web App onboarding flow for a church: members 
 
 ### 2. Check your inbox
 - A friendly illustration or icon (envelope, or a phone/SMS if they used phone).
-- "Check your email" / "Check your messages", followed by: "If we have your details, we've sent a secure link to **s•••@example.com**. It expires in 30 minutes."
+- "Check your email" / "Check your messages", followed by: "If we have your details, we've sent a secure link to **sarah@example.com**. It expires in 30 minutes."
 - A **"Resend link"** button with a visible 60-second countdown. Show two states: disabled with "Resend in 0:42", and enabled.
 - A "Use a different email or phone" text link back to screen 1.
 

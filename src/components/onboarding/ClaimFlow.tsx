@@ -8,7 +8,6 @@ import { requestLink } from "@/app/profile/actions";
 import { Button } from "@/components/ui/Button";
 import { ChurchHeader, IconCircle } from "@/components/ui/Brand";
 import { TextField } from "@/components/ui/Field";
-import { maskEmail } from "@/lib/mask";
 import { claimSchema, type ClaimValues } from "@/lib/validation";
 
 const RESEND_SECONDS = 60;
@@ -156,7 +155,17 @@ function CheckEmail({
         <h1 className="mt-6 type-title">Check your email</h1>
         <p className="mt-3 text-balance text-fg-muted">
           If we have your details, we&apos;ve sent a secure link to{" "}
-          <strong className="text-fg">{maskEmail(email)}</strong>. It expires in 30 minutes.
+          <strong className="break-all text-fg">{email}</strong>. It expires in 30 minutes.
+        </p>
+        <p className="mt-2 text-sm text-fg-muted">
+          Not you?{" "}
+          <button
+            type="button"
+            onClick={onChangeEmail}
+            className="font-medium text-fg underline underline-offset-2"
+          >
+            Change email
+          </button>
         </p>
         <p className="mt-3 text-sm text-fg-muted">
           Can&apos;t find it? Check your spam or promotions folder.

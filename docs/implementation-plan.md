@@ -85,7 +85,7 @@ lib/
   dove.ts                    typed fetch wrapper (unwraps { data }, maps errors to { code, message })
   types.ts                   types copied from FRONTEND_PWA_GUIDE §7, plus namesConfirmed and church fields
   validation/profile.ts      zod schema
-  mask.ts                    s•••@example.com
+  mask.ts                    sarah@example.com
   church.ts                  static church config for screens without a token (name, PKA line, logo)
   whatsapp.ts                wa.me link + vCard builder
 components/ui/               reusable set (§4)
@@ -150,7 +150,7 @@ There is no longer a `SegmentedControl` or `PhoneField`, because the claim scree
 
 ### Screen 2: Check your email (state inside `/profile`)
 - Envelope in an `IconCircle`, then "Check your email".
-- Below it: "If we have your details, we've sent a secure link to **s•••@example.com**. It expires in 30 minutes."
+- Below it: "If we have your details, we've sent a secure link to **sarah@example.com**. It expires in 30 minutes."
 - **Resend link:** a 60-second countdown ("Resend in 0:42"), matching Dove's per-email limit, then enabled.
 - **"Use a different email"** returns to screen 1 with the field filled in.
 - Add the hint: "Can't find it? Check your spam or promotions folder."

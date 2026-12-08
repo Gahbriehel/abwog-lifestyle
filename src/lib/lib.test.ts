@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { DoveError, toLinkProblem } from "./dove-errors";
 import { formatEventWhen, greeting, registrationState, upcoming } from "./events";
 import { detectInstallContext } from "./install";
-import { maskEmail } from "./mask";
 import { isWeakPin, validateNewPin } from "./pin";
 import { formatForDisplay, toE164, toInputValue } from "./phone";
 import {
@@ -53,13 +52,6 @@ describe("phone display", () => {
 
   it("formats E.164 for display", () => {
     expect(formatForDisplay("+2348034567890")).toBe("+234 803 456 7890");
-  });
-});
-
-describe("maskEmail", () => {
-  it("keeps the first letter and the domain", () => {
-    expect(maskEmail("sarah.adeyemi@example.com")).toBe("s•••@example.com");
-    expect(maskEmail("not-an-email")).toBe("not-an-email");
   });
 });
 
