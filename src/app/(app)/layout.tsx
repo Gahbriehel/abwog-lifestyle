@@ -2,6 +2,8 @@ import { SessionRenewal } from "@/components/auth/SessionRenewal";
 import { AppHeader } from "@/components/shell/AppHeader";
 import { Sidebar } from "@/components/shell/Sidebar";
 import { TabBar } from "@/components/shell/TabBar";
+import { WhatsAppBadge } from "@/components/shell/WhatsAppBadge";
+import { getChurchWhatsappNumber } from "@/lib/church-whatsapp";
 import { getSessionToken } from "@/lib/session";
 
 /**
@@ -9,7 +11,11 @@ import { getSessionToken } from "@/lib/session";
  * Nothing here requires a session; the cookie only decides which account tab to show.
  */
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
-  const signedIn = (await getSessionToken()) !== null;
+  const [token, whatsappNumber] = await Promise.all([
+    getSessionToken(),
+    getChurchWhatsappNumber(),
+  ]);
+  const signedIn = token !== null;
   return (
     <>
       <AppHeader signedIn={signedIn} />
@@ -21,6 +27,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         </div>
       </div>
       <TabBar signedIn={signedIn} />
+      <WhatsAppBadge number={whatsappNumber} />
     </>
   );
 }
