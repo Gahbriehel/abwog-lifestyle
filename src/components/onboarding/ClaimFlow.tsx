@@ -5,14 +5,15 @@ import { Lock, Mail } from "lucide-react";
 import { useEffect, useState, useTransition } from "react";
 import { useForm } from "react-hook-form";
 import { requestLink } from "@/app/profile/actions";
-import { Button } from "@/components/ui/Button";
+import { Button, ButtonLink } from "@/components/ui/Button";
 import { ChurchHeader, IconCircle } from "@/components/ui/Brand";
 import { TextField } from "@/components/ui/Field";
 import { claimSchema, type ClaimValues } from "@/lib/validation";
 
 const RESEND_SECONDS = 60;
 
-export function ClaimFlow() {
+/** `whatsappUrl`: the church's WhatsApp chat, offered when the email never arrives. */
+export function ClaimFlow({ whatsappUrl }: { whatsappUrl?: string }) {
   const [sent, setSent] = useState<{ email: string; at: number } | null>(null);
   const [lastEmail, setLastEmail] = useState("");
 
@@ -21,6 +22,7 @@ export function ClaimFlow() {
       <CheckEmail
         email={sent.email}
         sentAt={sent.at}
+        whatsappUrl={whatsappUrl}
         onResent={(at) => setSent({ email: sent.email, at })}
         onChangeEmail={() => {
           setLastEmail(sent.email);
@@ -117,11 +119,13 @@ function useCountdown(from: number, seconds: number) {
 function CheckEmail({
   email,
   sentAt,
+  whatsappUrl,
   onResent,
   onChangeEmail,
 }: {
   email: string;
   sentAt: number;
+  whatsappUrl?: string;
   onResent: (at: number) => void;
   onChangeEmail: () => void;
 }) {
@@ -200,6 +204,11 @@ function CheckEmail({
         <Button variant="text" fullWidth onClick={onChangeEmail}>
           Use a different email
         </Button>
+        {whatsappUrl && (
+          <ButtonLink href={whatsappUrl} variant="text" fullWidth>
+            Still nothing? Ask us on WhatsApp
+          </ButtonLink>
+        )}
       </div>
     </>
   );

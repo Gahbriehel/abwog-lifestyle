@@ -49,6 +49,7 @@
 //                               (no audio, so the phone voice reads them), hidden-draft (404)
 //   POST /confessions/:id/listen   204, and the count goes up
 //   GET  /scriptures/current    { week, year }; set STUB_NO_SCRIPTURE=1 to get nulls
+//   GET  /settings/church/public  the church's name, phone and WhatsApp number
 //   GET  /social-links          Instagram and Facebook; set STUB_NO_SOCIALS=1 for an empty list
 //   GET  /night-prayer/next     STUB_NIGHT_PRAYER=upcoming (default) | live | ended | cancelled | inactive
 //   POST /push/subscribe, /push/unsubscribe, /push/test-self, PATCH /push/topics   accepted, nothing is stored or sent
@@ -815,6 +816,13 @@ Bun.serve({
           },
         },
         "Current scriptures retrieved successfully",
+      );
+    }
+
+    if (req.method === "GET" && url.pathname === "/api/v1/settings/church/public") {
+      return ok(
+        { name: "PKA Amazing Grace Bible Church", shortName: "Amazing Grace", phone: null, whatsappNumber: "+2348012345678" },
+        "Church contact retrieved successfully",
       );
     }
 

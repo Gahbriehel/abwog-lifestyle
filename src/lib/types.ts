@@ -331,3 +331,12 @@ export interface PrayerRequestPayload {
   message: string;
   isPrivate: boolean;
 }
+
+/** Public church contact details from Dove settings (no sign-in needed). */
+export interface ChurchContact {
+  name: string;
+  shortName: string | null;
+  phone: string | null;
+  /** E.164, e.g. "+2348012345678". */
+  whatsappNumber: string | null;
+}

@@ -2,6 +2,7 @@ import "server-only";
 import { SOCIAL_PLATFORMS, type SocialLink, type SocialPlatform } from "./church";
 import { DoveError } from "./dove-errors";
 import type {
+  ChurchContact,
   ConfessionDetail,
   ConfessionList,
   CurrentScriptures,
@@ -254,6 +255,11 @@ export async function getSocialLinks(): Promise<SocialLink[]> {
   return items
     .filter((item): item is typeof item & { platform: SocialPlatform } => (SOCIAL_PLATFORMS as readonly string[]).includes(item.platform))
     .map((item) => ({ platform: item.platform, url: item.url, ...(item.handle ? { handle: item.handle } : {}) }));
+}
+
+/** Public. The default church's contact details, as set in Dove settings. */
+export function getChurchContact(): Promise<ChurchContact> {
+  return doveFetch<ChurchContact>("/settings/church/public");
 }
 
 // ── Push notifications and Night Prayer (public). See docs/dove-notifications.md ─
